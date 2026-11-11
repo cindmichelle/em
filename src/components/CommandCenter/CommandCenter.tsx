@@ -75,8 +75,8 @@ const EXPANDED_VIEW_ENTER_START = 0.25
 /** The stage progress at which the fold-in variant has folded every row of the command grid away. The rows need longer than the push-up fade to read as folding. */
 const FOLD_EXIT_END = 0.5
 
-/** The stage progress at which the command list starts to fade in under the fold-in variant. */
-const FOLD_ENTER_START = 0.45
+/** The stage progress at which the command list starts to fade in under the fold-in variant. Row 3 starts to fade out at the same progress. */
+const FOLD_ENTER_START = 0
 
 /** The stage progress at which the sequential variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
 const SEQUENTIAL_EXIT_END = 0.7
