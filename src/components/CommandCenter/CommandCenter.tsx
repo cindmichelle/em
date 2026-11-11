@@ -4,6 +4,7 @@ import {
   PanInfo,
   animate,
   easeIn,
+  easeInOut,
   easeOut,
   motion,
   useMotionTemplate,
@@ -77,6 +78,12 @@ const FOLD_EXIT_END = 0.5
 /** The stage progress at which the command list starts to fade in under the fold-in variant. */
 const FOLD_ENTER_START = 0.45
 
+/** The stage progress at which the sequential variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
+const SEQUENTIAL_EXIT_END = 0.7
+
+/** The stage progress at which the command list starts to fade in under the sequential variant. */
+const SEQUENTIAL_ENTER_START = 0.65
+
 /**************************************************************
  * Transition variants (demo only)
  **************************************************************/
@@ -85,6 +92,7 @@ const FOLD_ENTER_START = 0.45
 const TRANSITION_MODES = [
   { mode: 'push', label: 'Push up' },
   { mode: 'fold', label: 'Fold in' },
+  { mode: 'sequential', label: 'Sequential' },
 ] as const
 
 /** A standard-to-expanded transition variant. */
@@ -801,9 +809,19 @@ const CommandCenter = () => {
   // The two ranges overlap for only 5% of the transition, so the layouts are rarely visible together.
   // The grid's short rise keeps it clear of "1 thought selected" above it.
   const transitionMode = commandCenterTransitionStore.useSelector(state => state.mode)
-  const isFold = transitionMode === 'fold'
-  const exitEnd = isFold ? FOLD_EXIT_END : STANDARD_VIEW_EXIT_END
-  const enterStart = isFold ? FOLD_ENTER_START : EXPANDED_VIEW_ENTER_START
+  const isSequential = transitionMode === 'sequential'
+  // Fold-in and sequential move each row of the command grid on its own; push-up moves the grid as a whole.
+  const isRowTransition = transitionMode !== 'push'
+  const exitEnd = isSequential
+    ? SEQUENTIAL_EXIT_END
+    : transitionMode === 'fold'
+      ? FOLD_EXIT_END
+      : STANDARD_VIEW_EXIT_END
+  const enterStart = isSequential
+    ? SEQUENTIAL_ENTER_START
+    : transitionMode === 'fold'
+      ? FOLD_ENTER_START
+      : EXPANDED_VIEW_ENTER_START
 
   const standardViewOpacity = useTransform(stageProgress, [0, exitEnd], [1, 0])
   const standardViewY = useTransform(stageProgress, [0, exitEnd], [0, -14], { ease: easeIn })
@@ -848,6 +866,28 @@ const CommandCenter = () => {
     { opacity: foldRow2Opacity, y: foldRow2Y },
     { opacity: foldRow3Opacity, y: foldRow3Y },
   ]
+
+  // Sequential variant: the rows leave one at a time, top first, each through the first row's spot.
+  // - Row 1 fades where it is.
+  // - Row 2 moves up into row 1's spot, then fades.
+  // - Row 3 moves up into row 1's spot, then fades.
+  // Each step starts before the previous one ends. Strictly back-to-back steps would get about two frames each on a tap.
+  const sequentialRow1Opacity = useTransform(stageProgress, [0, exitEnd * 0.4], [1, 0])
+  const sequentialRow2Y = useTransform(stageProgress, [exitEnd * 0.2, exitEnd * 0.55], [0, -rowOffsets[1]], {
+    ease: easeInOut,
+  })
+  const sequentialRow2Opacity = useTransform(stageProgress, [exitEnd * 0.4, exitEnd * 0.75], [1, 0])
+  const sequentialRow3Y = useTransform(stageProgress, [exitEnd * 0.45, exitEnd * 0.8], [0, -rowOffsets[2]], {
+    ease: easeInOut,
+  })
+  const sequentialRow3Opacity = useTransform(stageProgress, [exitEnd * 0.7, exitEnd], [1, 0])
+  const rowStyles = isSequential
+    ? [
+        { opacity: sequentialRow1Opacity, y: 0 },
+        { opacity: sequentialRow2Opacity, y: sequentialRow2Y },
+        { opacity: sequentialRow3Opacity, y: sequentialRow3Y },
+      ]
+    : foldRows
 
   if (isTouch && !isTutorialOn) {
     return (
@@ -1133,9 +1173,11 @@ const CommandCenter = () => {
                         transformOrigin: 'top center',
                       })}
                       style={{
-                        ...(isFold ? {} : { opacity: standardViewOpacity, y: standardViewY, scale: standardViewScale }),
+                        ...(isRowTransition
+                          ? {}
+                          : { opacity: standardViewOpacity, y: standardViewY, scale: standardViewScale }),
                         pointerEvents: standardPointerEvents,
-                        willChange: isFold ? undefined : 'opacity, transform',
+                        willChange: isRowTransition ? undefined : 'opacity, transform',
                       }}
                     >
                       {[
@@ -1168,8 +1210,8 @@ const CommandCenter = () => {
                           style={{
                             // A lower row slides behind the row above it, so each row sits above the next.
                             zIndex: 3 - i,
-                            ...(isFold
-                              ? { opacity: foldRows[i].opacity, y: foldRows[i].y, willChange: 'opacity, transform' }
+                            ...(isRowTransition
+                              ? { opacity: rowStyles[i].opacity, y: rowStyles[i].y, willChange: 'opacity, transform' }
                               : {}),
                           }}
                         >
