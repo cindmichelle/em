@@ -844,7 +844,7 @@ const CommandCenter = () => {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [, 0], { ease: easeOut })
+  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [96, 0], { ease: easeOut })
   // Grows the command list slightly as it rises, so it reads as coming forward rather than sliding flat.
   const expandedViewScale = useTransform(stageProgress, [enterStart, 1], [0.94, 1], { ease: easeOut })
   const standardPointerEvents = useTransform(stageProgress, p => (p > exitEnd ? 'none' : 'auto')) as MotionValue<
@@ -1031,7 +1031,7 @@ const CommandCenter = () => {
               className={css({
                 pointerEvents: 'none',
                 position: 'absolute',
-
+                // eslint-disable-next-line @pandacss/prefer-token -- every color in the gradient is a token reference
                 background: 'linear-gradient(180deg, {colors.bgTransparent} 0%, {colors.bg} 2.5rem)',
                 bottom: 0,
                 width: '100%',
