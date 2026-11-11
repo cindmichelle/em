@@ -888,21 +888,21 @@ const CommandCenter = () => {
   // - Row 1 fades where it is.
   // - Row 2 moves up into row 1's spot, then fades.
   // - Row 3 moves up into row 2's spot together with row 2, so no empty row opens above it.
-  // - Row 3 then moves up into row 1's spot as row 2 fades, and fades last.
-  // Each step starts before the previous one ends. Strictly back-to-back steps would get about two frames each on a tap.
+  // - Row 3 then moves up into row 1's spot while row 2 is still fading, and fades last.
+  // Each row starts moving while the row above it is still fading, so it slides in over the previous row.
   const sequentialRow1Opacity = useTransform(stageProgress, [0, exitEnd * 0.4], [1, 0])
-  const sequentialRow2Y = useTransform(stageProgress, [exitEnd * 0.2, exitEnd * 0.55], [0, -rowOffsets[1]], {
+  const sequentialRow2Y = useTransform(stageProgress, [exitEnd * 0.1, exitEnd * 0.35], [0, -rowOffsets[1]], {
     ease: easeInOut,
   })
-  const sequentialRow2Opacity = useTransform(stageProgress, [exitEnd * 0.4, exitEnd * 0.7], [1, 0])
-  // Row 3 holds at row 2's spot between its two moves, until row 2 has mostly faded.
+  const sequentialRow2Opacity = useTransform(stageProgress, [exitEnd * 0.35, exitEnd * 0.7], [1, 0])
+  // Row 3 goes straight on into row 1's spot, with no hold at row 2's spot.
   const sequentialRow3Y = useTransform(
     stageProgress,
-    [exitEnd * 0.2, exitEnd * 0.55, exitEnd * 0.6, exitEnd * 0.85],
-    [0, rowOffsets[1] - rowOffsets[2], rowOffsets[1] - rowOffsets[2], -rowOffsets[2]],
+    [exitEnd * 0.1, exitEnd * 0.35, exitEnd * 0.6],
+    [0, rowOffsets[1] - rowOffsets[2], -rowOffsets[2]],
     { ease: easeInOut },
   )
-  const sequentialRow3Opacity = useTransform(stageProgress, [exitEnd * 0.75, exitEnd], [1, 0])
+  const sequentialRow3Opacity = useTransform(stageProgress, [exitEnd * 0.65, exitEnd], [1, 0])
   const rowStyles = isSequential
     ? [
         { opacity: sequentialRow1Opacity, y: 0 },
