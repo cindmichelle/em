@@ -841,9 +841,7 @@ const CommandCenter = () => {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [isSequential ? chevronBandBottom : 96, 0], {
-    ease: easeOut,
-  })
+  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [96, 0], { ease: easeOut })
   // Grows the command list slightly as it rises, so it reads as coming forward rather than sliding flat.
   const expandedViewScale = useTransform(stageProgress, [enterStart, 1], [0.94, 1], { ease: easeOut })
   const standardPointerEvents = useTransform(stageProgress, p => (p > exitEnd ? 'none' : 'auto')) as MotionValue<
@@ -909,6 +907,16 @@ const CommandCenter = () => {
         { opacity: sequentialRow3Opacity, y: sequentialRow3Y },
       ]
     : foldRows
+
+  // In the sequential variant the command list stays pinned under the chevron band while the chevron is visible.
+  // The list rides up with the chevron, which rides up with row 3, so the two never overlap.
+  // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
+  const sequentialListRiseY = useTransform(stageProgress, [exitEnd, 1], [chevronBandBottom - rowOffsets[2], 0], {
+    ease: easeOut,
+  })
+  const sequentialListY = useTransform([stageProgress, sequentialRow3Y, sequentialListRiseY], ([p, row3Y, riseY]) =>
+    (p as number) < exitEnd ? chevronBandBottom + (row3Y as number) : (riseY as number),
+  )
 
   if (isTouch && !isTutorialOn) {
     return (
@@ -1254,7 +1262,7 @@ const CommandCenter = () => {
                       })}
                       style={{
                         opacity: expandedViewOpacity,
-                        y: expandedViewY,
+                        y: isSequential ? sequentialListY : expandedViewY,
                         scale: expandedViewScale,
                         pointerEvents: expandedPointerEvents,
                         // Set a negative bottom value to allow content to extend into the hidden chevron
