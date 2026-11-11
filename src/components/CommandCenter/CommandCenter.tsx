@@ -908,10 +908,15 @@ const CommandCenter = () => {
       ]
     : foldRows
 
-  // In the sequential variant the command list waits just below the chevron's standard-stage spot while the rows leave.
-  // The chevron rides up with row 3, away from that spot, so the two never overlap.
-  // Once row 3 and the chevron have faded, the list rises from there to its expanded position.
-  const sequentialListY = useTransform(stageProgress, [exitEnd, 1], [chevronBandBottom, 0], { ease: easeOut })
+  // In the sequential variant the command list starts just below the chevron's standard-stage spot and slides up together
+  // with row 3. The chevron also rides with row 3, so the list stays right under it and the two never overlap.
+  // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
+  const sequentialListRiseY = useTransform(stageProgress, [exitEnd, 1], [chevronBandBottom - rowOffsets[2], 0], {
+    ease: easeOut,
+  })
+  const sequentialListY = useTransform([stageProgress, sequentialRow3Y, sequentialListRiseY], ([p, row3Y, riseY]) =>
+    (p as number) < exitEnd ? chevronBandBottom + (row3Y as number) : (riseY as number),
+  )
 
   if (isTouch && !isTutorialOn) {
     return (
