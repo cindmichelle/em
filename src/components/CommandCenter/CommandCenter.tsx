@@ -84,9 +84,6 @@ const SEQUENTIAL_EXIT_END = 0.7
 /** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 2 begins moving into row 1's spot, so the list rises while the rows are still leaving. */
 const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * 0.2
 
-/** How far below the chevron band the command list starts in the sequential variant. */
-const SEQUENTIAL_LIST_GAP_PX = 100
-
 /**************************************************************
  * Transition variants (demo only)
  **************************************************************/
@@ -911,20 +908,10 @@ const CommandCenter = () => {
       ]
     : foldRows
 
-  // In the sequential variant the command list stays pinned a fixed gap under the chevron band while the chevron is visible.
-  // The list rides up with the chevron, which rides up with row 3, so the two never overlap.
-  // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
-  const sequentialListRiseY = useTransform(
-    stageProgress,
-    [exitEnd, 1],
-    [chevronBandBottom + SEQUENTIAL_LIST_GAP_PX - rowOffsets[2], 0],
-    {
-      ease: easeOut,
-    },
-  )
-  const sequentialListY = useTransform([stageProgress, sequentialRow3Y, sequentialListRiseY], ([p, row3Y, riseY]) =>
-    (p as number) < exitEnd ? chevronBandBottom + SEQUENTIAL_LIST_GAP_PX + (row3Y as number) : (riseY as number),
-  )
+  // In the sequential variant the command list waits just below the chevron's standard-stage spot while the rows leave.
+  // The chevron rides up with row 3, away from that spot, so the two never overlap.
+  // Once row 3 and the chevron have faded, the list rises from there to its expanded position.
+  const sequentialListY = useTransform(stageProgress, [exitEnd, 1], [chevronBandBottom, 0], { ease: easeOut })
 
   if (isTouch && !isTutorialOn) {
     return (
