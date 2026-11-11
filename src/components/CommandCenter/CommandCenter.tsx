@@ -827,7 +827,23 @@ const CommandCenter = () => {
   const standardViewY = useTransform(stageProgress, [0, exitEnd], [0, -14], { ease: easeIn })
   const standardViewScale = useTransform(stageProgress, [0, exitEnd], [1, 0.94], { ease: easeIn })
   const expandedViewOpacity = useTransform(stageProgress, [enterStart, 1], [0, 1])
-  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [96, 0], { ease: easeOut })
+  // How far the bottom of the chevron band sits below the top of the command grid.
+  // The sequential variant starts the command list's rise there, so the list comes in from below the chevron
+  // instead of over row 3.
+  const [chevronBandBottom, setChevronBandBottom] = useState(96)
+  /** Measures the chevron band's bottom edge, and again whenever the band resizes. Its offsetParent is the content root, whose top is the command grid's top. */
+  const chevronBandRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    /** Reads the band's bottom edge. Transforms do not affect offsetTop. */
+    const measure = () => setChevronBandBottom(el.offsetTop + el.offsetHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const expandedViewY = useTransform(stageProgress, [enterStart, 1], [isSequential ? chevronBandBottom : 96, 0], {
+    ease: easeOut,
+  })
   // Grows the command list slightly as it rises, so it reads as coming forward rather than sliding flat.
   const expandedViewScale = useTransform(stageProgress, [enterStart, 1], [0.94, 1], { ease: easeOut })
   const standardPointerEvents = useTransform(stageProgress, p => (p > exitEnd ? 'none' : 'auto')) as MotionValue<
@@ -1268,6 +1284,7 @@ const CommandCenter = () => {
                   </div>
                   <motion.div
                     /** The chevron band: the full-width strip at the bottom edge of the standard stage, just above the safe area inset. It is full width rather than just the button so that a thumb swipe landing beside the arrow still falls on the band, which is where the expand affordance reads as being. */
+                    ref={chevronBandRef}
                     className={css({
                       display: 'flex',
                       alignItems: 'center',
