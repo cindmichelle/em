@@ -85,7 +85,7 @@ const SEQUENTIAL_EXIT_END = 0.7
 const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * 0.2
 
 /** The gap between the bottom of the chevron band and the top of the command list while the sequential variant's list slides in. */
-const SEQUENTIAL_LIST_GAP_PX = 60
+const SEQUENTIAL_LIST_GAP_PX = 30
 
 /**************************************************************
  * Transition variants (demo only)
