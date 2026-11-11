@@ -1245,8 +1245,9 @@ const CommandCenter = () => {
                             gap: '0.622rem',
                           })}
                           style={{
-                            // A lower row slides behind the row above it, so each row sits above the next.
-                            zIndex: 3 - i,
+                            // Fold-in tucks each lower row behind the row above it.
+                            // Sequential slides each lower row in front of the fading row it replaces.
+                            zIndex: isSequential ? i + 1 : 3 - i,
                             ...(isRowTransition
                               ? { opacity: rowStyles[i].opacity, y: rowStyles[i].y, willChange: 'opacity, transform' }
                               : {}),
