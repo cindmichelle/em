@@ -84,8 +84,8 @@ const SEQUENTIAL_EXIT_END = 0.7
 /** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 2 begins moving into row 1's spot, so the list rises while the rows are still leaving. */
 const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * 0.2
 
-/** The gap between the bottom of the chevron band and the top of the command list while the sequential variant's list slides in. */
-const SEQUENTIAL_LIST_GAP_PX = 30
+/** The gap between the bottom of the chevron band and the top of the command list while the sequential and fold-in variants' list slides in. */
+const ROW_TRANSITION_LIST_GAP_PX = 30
 
 /**************************************************************
  * Transition variants (demo only)
@@ -909,19 +909,24 @@ const CommandCenter = () => {
       ]
     : foldRows
 
-  // In the sequential variant the command list starts a fixed gap below the chevron's standard-stage spot and slides up together
-  // with row 3. The chevron also rides with row 3, so the gap holds and the two never overlap.
+  // In the sequential and fold-in variants the command list starts a fixed gap below the chevron's standard-stage spot and slides up
+  // together with row 3. The chevron also rides with row 3, so the gap holds and the list never overlaps a row or the chevron.
   // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
-  const sequentialListRiseY = useTransform(
+  // Both row 3 transforms are inputs, and the transformer picks one, so the inputs stay the same when the variant changes.
+  const rowTransitionListRiseY = useTransform(
     stageProgress,
     [exitEnd, 1],
-    [chevronBandBottom + SEQUENTIAL_LIST_GAP_PX - rowOffsets[2], 0],
+    [chevronBandBottom + ROW_TRANSITION_LIST_GAP_PX - rowOffsets[2], 0],
     {
       ease: easeOut,
     },
   )
-  const sequentialListY = useTransform([stageProgress, sequentialRow3Y, sequentialListRiseY], ([p, row3Y, riseY]) =>
-    (p as number) < exitEnd ? chevronBandBottom + SEQUENTIAL_LIST_GAP_PX + (row3Y as number) : (riseY as number),
+  const rowTransitionListY = useTransform(
+    [stageProgress, sequentialRow3Y, foldRow3Y, rowTransitionListRiseY],
+    ([p, sequentialY, foldY, riseY]) =>
+      (p as number) < exitEnd
+        ? chevronBandBottom + ROW_TRANSITION_LIST_GAP_PX + ((isSequential ? sequentialY : foldY) as number)
+        : (riseY as number),
   )
 
   if (isTouch && !isTutorialOn) {
@@ -1268,7 +1273,7 @@ const CommandCenter = () => {
                       })}
                       style={{
                         opacity: expandedViewOpacity,
-                        y: isSequential ? sequentialListY : expandedViewY,
+                        y: isRowTransition ? rowTransitionListY : expandedViewY,
                         scale: expandedViewScale,
                         pointerEvents: expandedPointerEvents,
                         // Set a negative bottom value to allow content to extend into the hidden chevron
