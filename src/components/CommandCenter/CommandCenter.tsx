@@ -1304,9 +1304,10 @@ const CommandCenter = () => {
                       justifyContent: 'center',
                     })}
                     style={{
-                      // In the sequential variant the chevron rides up with row 3 and fades with it.
+                      // The chevron rides up with row 3 in the sequential and fold-in variants.
+                      // Only the sequential variant also fades the chevron with row 3.
                       opacity: isSequential ? sequentialRow3Opacity : standardViewOpacity,
-                      y: isSequential ? sequentialRow3Y : 0,
+                      y: isSequential ? sequentialRow3Y : transitionMode === 'fold' ? foldRow3Y : 0,
                       pointerEvents: standardPointerEvents,
                     }}
                   >
