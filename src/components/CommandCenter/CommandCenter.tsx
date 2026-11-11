@@ -81,8 +81,8 @@ const FOLD_ENTER_START = 0.45
 /** The stage progress at which the sequential variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
 const SEQUENTIAL_EXIT_END = 0.7
 
-/** The stage progress at which the command list starts to fade in under the sequential variant. */
-const SEQUENTIAL_ENTER_START = 0.65
+/** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 2 begins moving into row 1's spot, so the list rises while the rows are still leaving. */
+const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * 0.2
 
 /**************************************************************
  * Transition variants (demo only)
@@ -1273,7 +1273,12 @@ const CommandCenter = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                     })}
-                    style={{ opacity: standardViewOpacity, pointerEvents: standardPointerEvents }}
+                    style={{
+                      // In the sequential variant the chevron rides up with row 3 and fades with it.
+                      opacity: isSequential ? sequentialRow3Opacity : standardViewOpacity,
+                      y: isSequential ? sequentialRow3Y : 0,
+                      pointerEvents: standardPointerEvents,
+                    }}
                   >
                     <button
                       {...fastClick(() => {
