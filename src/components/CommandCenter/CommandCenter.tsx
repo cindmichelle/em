@@ -240,6 +240,22 @@ const STANDARD_STAGE_REM = 4
 /** The smallest stage offset. It keeps the command list long enough to cover the gap that the expand bounce opens below the drawer. */
 const MIN_STAGE_OFFSET_REM = MAX_EXPAND_REM - CHEVRON_SECTION_HEIGHT_REM
 
+/** The height of every button in the command grid. It matches the height in panelCommandRecipe. */
+const PANEL_COMMAND_HEIGHT_PX = 60
+
+/** The gap between the rows of the command grid, and between the grid and the chevron band. It matches the gap in their css. */
+const COMMAND_GRID_GAP_REM = 0.889
+
+/** The vertical padding of the chevron button. It matches the padding in its css. */
+const CHEVRON_BUTTON_PADDING_REM = 0.222
+
+/**
+ * The height of the chevron button's content.
+ * The chevron svg is inline, so the button's line box sets this height, not the svg's 13px.
+ * The line box comes from the inherited line-height, which does not scale with the font size setting.
+ */
+const CHEVRON_BUTTON_LINE_HEIGHT_PX = 20
+
 /** Dimensions of the chevron svg in px. The rounded path is inset by half its stroke, so these are the bounds of the visible mark, not a box it is letterboxed inside. */
 const CHEVRON_WIDTH = 33
 const CHEVRON_HEIGHT = 13
@@ -833,17 +849,10 @@ const CommandCenter = () => {
   // How far the bottom of the chevron band sits below the top of the command grid.
   // The sequential variant starts the command list's rise there, so the list comes in from below the chevron
   // instead of over row 3.
-  const [chevronBandBottom, setChevronBandBottom] = useState(96)
-  /** Measures the chevron band's bottom edge, and again whenever the band resizes. Its offsetParent is the content root, whose top is the command grid's top. */
-  const chevronBandRef = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return
-    /** Reads the band's bottom edge. Transforms do not affect offsetTop. */
-    const measure = () => setChevronBandBottom(el.offsetTop + el.offsetHeight)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  // The sum is the three rows and their two gaps, the gap above the band, and the band itself.
+  const rowGap = fontSize * COMMAND_GRID_GAP_REM
+  const chevronBandBottom =
+    3 * PANEL_COMMAND_HEIGHT_PX + 3 * rowGap + 2 * fontSize * CHEVRON_BUTTON_PADDING_REM + CHEVRON_BUTTON_LINE_HEIGHT_PX
   const expandedViewY = useTransform(stageProgress, [enterStart, 1], [96, 0], { ease: easeOut })
   // Grows the command list slightly as it rises, so it reads as coming forward rather than sliding flat.
   const expandedViewScale = useTransform(stageProgress, [enterStart, 1], [0.94, 1], { ease: easeOut })
@@ -859,20 +868,8 @@ const CommandCenter = () => {
   // - The second and third rows travel to the first row's top, so the third row moves twice as far.
   // - The lowest row fades first, so two translucent rows never stack at full strength.
   // - The first row stays put and fades last.
-  const [rowOffsets, setRowOffsets] = useState<number[]>([0, 0, 0])
-  /** Measures how far each row of the command grid sits below the first row, and again whenever the grid resizes. */
-  const commandGridRef = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return
-    /** Reads each row's distance from the first row. Transforms do not affect offsetTop. */
-    const measure = () => {
-      const rows = Array.from(el.children) as HTMLElement[]
-      setRowOffsets(rows.map(row => row.offsetTop - rows[0].offsetTop))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  /** How far each row of the command grid sits below the first row. Every row is one button tall. */
+  const rowOffsets = [0, 1, 2].map(i => i * (PANEL_COMMAND_HEIGHT_PX + rowGap))
   const foldRow1Opacity = useTransform(stageProgress, [exitEnd * 0.5, exitEnd], [1, 0])
   const foldRow2Opacity = useTransform(stageProgress, [exitEnd * 0.2, exitEnd * 0.85], [1, 0])
   const foldRow2Y = useTransform(stageProgress, [0, exitEnd], [0, -rowOffsets[1]], { ease: easeIn })
@@ -1203,7 +1200,6 @@ const CommandCenter = () => {
                        * Keyed on the transition variant: switching variants remounts the grid, so no inline style from the other variant is left behind.
                        */
                       key={transitionMode}
-                      ref={commandGridRef}
                       className={css({
                         display: 'flex',
                         flexDirection: 'column',
@@ -1302,7 +1298,6 @@ const CommandCenter = () => {
                   </div>
                   <motion.div
                     /** The chevron band: the full-width strip at the bottom edge of the standard stage, just above the safe area inset. It is full width rather than just the button so that a thumb swipe landing beside the arrow still falls on the band, which is where the expand affordance reads as being. */
-                    ref={chevronBandRef}
                     className={css({
                       display: 'flex',
                       alignItems: 'center',
