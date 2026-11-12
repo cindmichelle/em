@@ -78,16 +78,16 @@ const FOLD_EXIT_END = 0.5
 /** The stage progress at which the command list starts to fade in under the fold-in variant. Row 3 starts to fade out at the same progress. */
 const FOLD_ENTER_START = 0
 
-/** The stage progress at which the sequential variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
-const SEQUENTIAL_EXIT_END = 0.7
+/** The stage progress at which the roll-up variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
+const ROLL_UP_EXIT_END = 0.7
 
-/** The point in the sequential exit at which row 1 has faded out, as a fraction of SEQUENTIAL_EXIT_END. */
-const SEQUENTIAL_ROW1_FADE_END = 0.2
+/** The point in the roll-up exit at which row 1 has faded out, as a fraction of ROLL_UP_EXIT_END. */
+const ROLL_UP_ROW1_FADE_END = 0.2
 
-/** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 1 finishes fading out, so the list rises while the other rows are still leaving. */
-const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * SEQUENTIAL_ROW1_FADE_END
+/** The stage progress at which the command list starts to fade in under the roll-up variant. It starts as row 1 finishes fading out, so the list rises while the other rows are still leaving. */
+const ROLL_UP_ENTER_START = ROLL_UP_EXIT_END * ROLL_UP_ROW1_FADE_END
 
-/** The gap between the bottom of the chevron band and the top of the command list while the sequential and fold-in variants' list slides in. */
+/** The gap between the bottom of the chevron band and the top of the command list while the roll-up and fold-in variants' list slides in. */
 const ROW_TRANSITION_LIST_GAP_PX = 30
 
 /**************************************************************
@@ -98,7 +98,7 @@ const ROW_TRANSITION_LIST_GAP_PX = 30
 const TRANSITION_MODES = [
   { mode: 'push', label: 'Push up' },
   { mode: 'fold', label: 'Fold in' },
-  { mode: 'sequential', label: 'Sequential' },
+  { mode: 'rollUp', label: 'Roll up' },
 ] as const
 
 /** A standard-to-expanded transition variant. */
@@ -831,16 +831,12 @@ const CommandCenter = () => {
   // The two ranges overlap for only 5% of the transition, so the layouts are rarely visible together.
   // The grid's short rise keeps it clear of "1 thought selected" above it.
   const transitionMode = commandCenterTransitionStore.useSelector(state => state.mode)
-  const isSequential = transitionMode === 'sequential'
-  // Fold-in and sequential move each row of the command grid on its own; push-up moves the grid as a whole.
+  const isRollUp = transitionMode === 'rollUp'
+  // Fold-in and roll-up move each row of the command grid on its own; push-up moves the grid as a whole.
   const isRowTransition = transitionMode !== 'push'
-  const exitEnd = isSequential
-    ? SEQUENTIAL_EXIT_END
-    : transitionMode === 'fold'
-      ? FOLD_EXIT_END
-      : STANDARD_VIEW_EXIT_END
-  const enterStart = isSequential
-    ? SEQUENTIAL_ENTER_START
+  const exitEnd = isRollUp ? ROLL_UP_EXIT_END : transitionMode === 'fold' ? FOLD_EXIT_END : STANDARD_VIEW_EXIT_END
+  const enterStart = isRollUp
+    ? ROLL_UP_ENTER_START
     : transitionMode === 'fold'
       ? FOLD_ENTER_START
       : EXPANDED_VIEW_ENTER_START
@@ -850,7 +846,7 @@ const CommandCenter = () => {
   const standardViewScale = useTransform(stageProgress, [0, exitEnd], [1, 0.94], { ease: easeIn })
   const expandedViewOpacity = useTransform(stageProgress, [enterStart, 1], [0, 1])
   // How far the bottom of the chevron band sits below the top of the command grid.
-  // The sequential variant starts the command list's rise there, so the list comes in from below the chevron
+  // The roll-up variant starts the command list's rise there, so the list comes in from below the chevron
   // instead of over row 3.
   // The sum is the three rows and their two gaps, the gap above the band, and the band itself.
   const rowGap = fontSize * COMMAND_GRID_GAP_REM
@@ -884,35 +880,35 @@ const CommandCenter = () => {
     { opacity: foldRow3Opacity, y: foldRow3Y },
   ]
 
-  // Sequential variant: the rows leave one at a time, top first, each through the first row's spot.
+  // Roll-up variant: the rows leave one at a time, top first, each through the first row's spot.
   // - Row 1 fades where it is.
   // - Row 2 moves up into row 1's spot, then fades.
   // - Row 3 moves up into row 2's spot together with row 2, so no empty row opens above it.
   // - Row 3 then moves up into row 1's spot while row 2 is still fading, and fades last.
   // Each row starts moving while the row above it is still fading, so it slides in over the previous row.
   // Each fade is short, so little of a fading row shows through the translucent row sliding over it.
-  const sequentialRow1Opacity = useTransform(stageProgress, [0, exitEnd * SEQUENTIAL_ROW1_FADE_END], [1, 0])
-  const sequentialRow2Y = useTransform(stageProgress, [exitEnd * 0.1, exitEnd * 0.35], [0, -rowOffsets[1]], {
+  const rollUpRow1Opacity = useTransform(stageProgress, [0, exitEnd * ROLL_UP_ROW1_FADE_END], [1, 0])
+  const rollUpRow2Y = useTransform(stageProgress, [exitEnd * 0.1, exitEnd * 0.35], [0, -rowOffsets[1]], {
     ease: easeInOut,
   })
-  const sequentialRow2Opacity = useTransform(stageProgress, [exitEnd * 0.35, exitEnd * 0.5], [1, 0])
+  const rollUpRow2Opacity = useTransform(stageProgress, [exitEnd * 0.35, exitEnd * 0.5], [1, 0])
   // Row 3 goes straight on into row 1's spot, with no hold at row 2's spot.
-  const sequentialRow3Y = useTransform(
+  const rollUpRow3Y = useTransform(
     stageProgress,
     [exitEnd * 0.1, exitEnd * 0.35, exitEnd * 0.6],
     [0, rowOffsets[1] - rowOffsets[2], -rowOffsets[2]],
     { ease: easeInOut },
   )
-  const sequentialRow3Opacity = useTransform(stageProgress, [exitEnd * 0.8, exitEnd], [1, 0])
-  const rowStyles = isSequential
+  const rollUpRow3Opacity = useTransform(stageProgress, [exitEnd * 0.8, exitEnd], [1, 0])
+  const rowStyles = isRollUp
     ? [
-        { opacity: sequentialRow1Opacity, y: 0 },
-        { opacity: sequentialRow2Opacity, y: sequentialRow2Y },
-        { opacity: sequentialRow3Opacity, y: sequentialRow3Y },
+        { opacity: rollUpRow1Opacity, y: 0 },
+        { opacity: rollUpRow2Opacity, y: rollUpRow2Y },
+        { opacity: rollUpRow3Opacity, y: rollUpRow3Y },
       ]
     : foldRows
 
-  // In the sequential and fold-in variants the command list starts a fixed gap below the chevron's standard-stage spot and slides up
+  // In the roll-up and fold-in variants the command list starts a fixed gap below the chevron's standard-stage spot and slides up
   // together with row 3. The chevron also rides with row 3, so the gap holds and the list never overlaps a row or the chevron.
   // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
   // Both row 3 transforms are inputs, and the transformer picks one, so the inputs stay the same when the variant changes.
@@ -925,10 +921,10 @@ const CommandCenter = () => {
     },
   )
   const rowTransitionListY = useTransform(
-    [stageProgress, sequentialRow3Y, foldRow3Y, rowTransitionListRiseY],
-    ([p, sequentialY, foldY, riseY]) =>
+    [stageProgress, rollUpRow3Y, foldRow3Y, rowTransitionListRiseY],
+    ([p, rollUpY, foldY, riseY]) =>
       (p as number) < exitEnd
-        ? chevronBandBottom + ROW_TRANSITION_LIST_GAP_PX + ((isSequential ? sequentialY : foldY) as number)
+        ? chevronBandBottom + ROW_TRANSITION_LIST_GAP_PX + ((isRollUp ? rollUpY : foldY) as number)
         : (riseY as number),
   )
 
@@ -1251,8 +1247,8 @@ const CommandCenter = () => {
                           })}
                           style={{
                             // Fold-in tucks each lower row behind the row above it.
-                            // Sequential slides each lower row in front of the fading row it replaces.
-                            zIndex: isSequential ? i + 1 : 3 - i,
+                            // Roll-up slides each lower row in front of the fading row it replaces.
+                            zIndex: isRollUp ? i + 1 : 3 - i,
                             ...(isRowTransition
                               ? { opacity: rowStyles[i].opacity, y: rowStyles[i].y, willChange: 'opacity, transform' }
                               : {}),
@@ -1312,10 +1308,10 @@ const CommandCenter = () => {
                       justifyContent: 'center',
                     })}
                     style={{
-                      // The chevron rides up with row 3 in the sequential and fold-in variants.
-                      // Only the sequential variant also fades the chevron with row 3.
-                      opacity: isSequential ? sequentialRow3Opacity : standardViewOpacity,
-                      y: isSequential ? sequentialRow3Y : transitionMode === 'fold' ? foldRow3Y : 0,
+                      // The chevron rides up with row 3 in the roll-up and fold-in variants.
+                      // Only the roll-up variant also fades the chevron with row 3.
+                      opacity: isRollUp ? rollUpRow3Opacity : standardViewOpacity,
+                      y: isRollUp ? rollUpRow3Y : transitionMode === 'fold' ? foldRow3Y : 0,
                       pointerEvents: standardPointerEvents,
                     }}
                   >
