@@ -243,6 +243,9 @@ const STANDARD_STAGE_REM = 4
 /** The smallest stage offset. It keeps the command list long enough to cover the gap that the expand bounce opens below the drawer. */
 const MIN_STAGE_OFFSET_REM = MAX_EXPAND_REM - CHEVRON_SECTION_HEIGHT_REM
 
+/** The scale of a command grid row at the given opacity. A fully faded row is at 94%, the size that the push-up variant shrinks the whole grid to. */
+const rowScale = (opacity: unknown) => 0.94 + 0.06 * (opacity as number)
+
 /** The height of every button in the command grid. It matches the height in panelCommandRecipe. */
 const PANEL_COMMAND_HEIGHT_PX = 60
 
@@ -908,6 +911,15 @@ const CommandCenter = () => {
       ]
     : foldRows
 
+  // Each row shrinks as it fades, to the same 94% that the push-up variant shrinks the whole grid to.
+  // The scale follows the row's own opacity, so every row recedes on its own schedule.
+  // Both variants' opacities are inputs, and the transformer picks one, so the inputs stay the same when the variant changes.
+  const rowScales = [
+    useTransform([rollUpRow1Opacity, foldRow1Opacity], ([rollUp, fold]) => rowScale(isRollUp ? rollUp : fold)),
+    useTransform([rollUpRow2Opacity, foldRow2Opacity], ([rollUp, fold]) => rowScale(isRollUp ? rollUp : fold)),
+    useTransform([rollUpRow3Opacity, foldRow3Opacity], ([rollUp, fold]) => rowScale(isRollUp ? rollUp : fold)),
+  ]
+
   // In the roll-up and fold-in variants the command list starts a fixed gap below the chevron's standard-stage spot and slides up
   // together with row 3. The chevron also rides with row 3, so the gap holds and the list never overlaps a row or the chevron.
   // Once row 3 and the chevron have faded, the list rises the rest of the way to its expanded position.
@@ -1250,7 +1262,12 @@ const CommandCenter = () => {
                             // Roll-up slides each lower row in front of the fading row it replaces.
                             zIndex: isRollUp ? i + 1 : 3 - i,
                             ...(isRowTransition
-                              ? { opacity: rowStyles[i].opacity, y: rowStyles[i].y, willChange: 'opacity, transform' }
+                              ? {
+                                  opacity: rowStyles[i].opacity,
+                                  y: rowStyles[i].y,
+                                  scale: rowScales[i],
+                                  willChange: 'opacity, transform',
+                                }
                               : {}),
                           }}
                         >
