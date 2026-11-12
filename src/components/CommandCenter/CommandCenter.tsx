@@ -81,8 +81,11 @@ const FOLD_ENTER_START = 0
 /** The stage progress at which the sequential variant's last row has faded out. Three rows leaving one after another need more of the transition than fold-in. */
 const SEQUENTIAL_EXIT_END = 0.7
 
-/** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 2 begins moving into row 1's spot, so the list rises while the rows are still leaving. */
-const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * 0.2
+/** The point in the sequential exit at which row 1 has faded out, as a fraction of SEQUENTIAL_EXIT_END. */
+const SEQUENTIAL_ROW1_FADE_END = 0.2
+
+/** The stage progress at which the command list starts to fade in under the sequential variant. It starts as row 1 finishes fading out, so the list rises while the other rows are still leaving. */
+const SEQUENTIAL_ENTER_START = SEQUENTIAL_EXIT_END * SEQUENTIAL_ROW1_FADE_END
 
 /** The gap between the bottom of the chevron band and the top of the command list while the sequential and fold-in variants' list slides in. */
 const ROW_TRANSITION_LIST_GAP_PX = 30
@@ -888,7 +891,7 @@ const CommandCenter = () => {
   // - Row 3 then moves up into row 1's spot while row 2 is still fading, and fades last.
   // Each row starts moving while the row above it is still fading, so it slides in over the previous row.
   // Each fade is short, so little of a fading row shows through the translucent row sliding over it.
-  const sequentialRow1Opacity = useTransform(stageProgress, [0, exitEnd * 0.2], [1, 0])
+  const sequentialRow1Opacity = useTransform(stageProgress, [0, exitEnd * SEQUENTIAL_ROW1_FADE_END], [1, 0])
   const sequentialRow2Y = useTransform(stageProgress, [exitEnd * 0.1, exitEnd * 0.35], [0, -rowOffsets[1]], {
     ease: easeInOut,
   })
